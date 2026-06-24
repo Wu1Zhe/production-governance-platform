@@ -1,0 +1,39 @@
+DEMO_SNAPSHOT = {
+    "tags": ["质量", "生产", "签核"],
+    "fields": [
+        {"id": "F001", "name": "工单编号", "type": "文本", "required": True, "source": "MES", "example": "MO-2026-0624", "description": "生产工单唯一编号"},
+        {"id": "F002", "name": "产品料号", "type": "文本", "required": True, "source": "ERP", "example": "P-10086", "description": "当前生产产品料号"},
+        {"id": "F003", "name": "异常数量", "type": "整数", "required": True, "source": "人工输入", "example": "12", "description": "本次异常涉及数量"},
+        {"id": "F004", "name": "风险等级", "type": "枚举", "required": True, "source": "规则计算", "example": "高", "description": "低/中/高"},
+    ],
+    "pages": [
+        {"id": "P001", "name": "异常签核申请页", "image": "", "description": "记录申请页截图及区域规则", "regions": ["基本信息区", "异常明细区", "附件区"]},
+        {"id": "P002", "name": "质量复核页", "image": "", "description": "质量工程师复核页面", "regions": ["判定区", "处置建议区"]},
+    ],
+    "rules": [
+        {"id": "R-001", "name": "高风险必须上传附件", "targetType": "field", "targetId": "F004", "targetName": "风险等级", "trigger": "风险等级 = 高", "validation": "附件数量必须大于 0", "errorMessage": "高风险异常必须上传佐证附件", "outcome": "阻止提交", "priority": "高", "owner": "质量工程部"},
+        {"id": "R-002", "name": "异常数量正整数校验", "targetType": "field", "targetId": "F003", "targetName": "异常数量", "trigger": "录入或修改异常数量", "validation": "值必须为大于 0 的整数", "errorMessage": "请输入正确的异常数量", "outcome": "标红提示", "priority": "中", "owner": "制造工程部"},
+        {"id": "R-003", "name": "高风险增加厂长签核", "targetType": "edge", "targetId": "E004", "targetName": "条件分支 → 厂长签核", "trigger": "风险等级 = 高", "validation": "进入厂长签核路径", "errorMessage": "", "outcome": "记录路由条件", "priority": "高", "owner": "质量负责人"},
+        {"id": "R-004", "name": "会签完成标准", "targetType": "node", "targetId": "N003", "targetName": "工程会签", "trigger": "进入会签节点", "validation": "制造、质量、设备三方均确认", "errorMessage": "仍有部门未完成确认", "outcome": "允许进入下一节点", "priority": "高", "owner": "制造负责人"},
+    ],
+    "flow": {
+        "nodes": [
+            {"id": "N001", "type": "start", "label": "开始", "x": 70, "y": 210},
+            {"id": "N002", "type": "approval", "label": "班组长签核", "x": 240, "y": 210},
+            {"id": "N003", "type": "countersign", "label": "工程会签", "x": 430, "y": 210},
+            {"id": "N004", "type": "condition", "label": "风险等级？", "x": 620, "y": 210},
+            {"id": "N005", "type": "approval", "label": "厂长签核", "x": 800, "y": 100},
+            {"id": "N006", "type": "approval", "label": "质量确认", "x": 800, "y": 300},
+            {"id": "N007", "type": "end", "label": "结束", "x": 990, "y": 210},
+        ],
+        "edges": [
+            {"id": "E001", "source": "N001", "target": "N002", "label": ""},
+            {"id": "E002", "source": "N002", "target": "N003", "label": "同意"},
+            {"id": "E003", "source": "N003", "target": "N004", "label": "全部确认"},
+            {"id": "E004", "source": "N004", "target": "N005", "label": "高风险"},
+            {"id": "E005", "source": "N004", "target": "N006", "label": "低/中风险"},
+            {"id": "E006", "source": "N005", "target": "N007", "label": "批准"},
+            {"id": "E007", "source": "N006", "target": "N007", "label": "确认"},
+        ],
+    },
+}
